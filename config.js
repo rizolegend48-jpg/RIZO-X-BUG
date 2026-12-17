@@ -1,0 +1,15 @@
+module.exports = {
+  BOT_NAME: "RIZO X MUBASHIR MD",
+  OWNER_NAME: "RIZO",
+  OWNER_NUMBER: "923XXXXXXXXX",
+  PREFIX: ".",
+  BOT_FOOTER: "© Powered by RIZO X MUBASHIR MD",
+  WORK_TYPE: "public",
+  CHANNEL_LINK: "https://whatsapp.com/channel/0029Vb8Hsxs72WU1Dx57eu1q",
+  FALLBACK_CHANNEL_JID: "120363415257798894@newsletter",
+  PORT: process.env.PORT || 3000,
+  PUBLIC_URL: process.env.PUBLIC_URL || "http://localhost:3000",
+  SESSION_DIR: "./sessions",
+  MAX_SESSIONS: 200,
+  BOT_PIC: "/images/logo.png",
+};
