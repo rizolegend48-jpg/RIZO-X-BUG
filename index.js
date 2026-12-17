@@ -12,8 +12,12 @@ console.log('▶ Starting bot...');
 console.log('▶ CWD:', process.cwd());
 console.log('▶ Node:', process.version);
 
-const sessionManager = require('./sessionManager');
 const config = require('./config');
+const sessionManager = require('./sessionmanager');
+const app = require('./pair');
+const server = app.listen(config.PORT, '0.0.0.0', () => {
+  console.log(`🌐 Pairing portal listening on port ${config.PORT}`);
+});
 
 console.log('▶ config loaded:', JSON.stringify({
   BOT_NAME: config.BOT_NAME,
@@ -148,7 +152,8 @@ process.on('SIGINT', () => {
   for (const [number] of sessionManager.sessions) {
     sessionManager.destroySession(number);
   }
-  process.exit(0);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
 });
 
 console.log('▶ Bot startup complete');

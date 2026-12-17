@@ -1,17 +1,19 @@
 {
-  "name": "wa-bug-bot",
-  "version": "1.0.0",
+  "name": "rizo-x-mubashir-md",
+  "version": "1.0.1",
+  "private": true,
+  "description": "RIZO WhatsApp bot and pairing portal",
   "main": "index.js",
+  "engines": { "node": ">=20" },
   "scripts": {
     "start": "node index.js",
-    "pair": "node pair.js"
+    "check": "node --check index.js && node --check pair.js && node --check sessionmanager.js"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "^6.7.0",
     "express": "^4.19.0",
     "qrcode": "^1.5.3",
     "qrcode-terminal": "^0.12.0",
-    "pino": "^9.0.0",
-    "body-parser": "^1.20.2"
+    "pino": "^9.0.0"
   }
 }

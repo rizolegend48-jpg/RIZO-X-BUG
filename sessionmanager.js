@@ -12,6 +12,8 @@ class SessionManager extends EventEmitter {
     this.sessions = new Map();
     this.connected = new Set();
     this.maxSessions = config.MAX_SESSIONS;
+    this.sessionDir = path.resolve(config.SESSION_DIR);
+    fs.mkdirSync(this.sessionDir, { recursive: true });
     this.cleanupInterval = setInterval(() => this.cleanup(), 5 * 60 * 1000);
   }
 
@@ -27,18 +29,18 @@ class SessionManager extends EventEmitter {
 
   async createSession(number) {
     if (this.connected.has(number)) {
-      return { alreadyConnected: true, number };
-    }
-
-    if (this.sessions.size >= this.maxSessions) {
-      throw new Error('Server full — thodi der baad try karo');
+      throw new Error('This number is already connected.');
     }
 
     if (this.sessions.has(number)) {
       this.destroySession(number);
     }
 
-    const sessionPath = path.join(config.SESSION_DIR, number);
+    if (this.sessions.size >= this.maxSessions) {
+      throw new Error('Server full — thodi der baad try karo');
+    }
+
+    const sessionPath = path.join(this.sessionDir, number);
     if (!fs.existsSync(sessionPath)) {
       fs.mkdirSync(sessionPath, { recursive: true });
     }
@@ -116,47 +118,45 @@ class SessionManager extends EventEmitter {
     const { session, sock } = await this.createSession(number);
 
     return new Promise((resolve, reject) => {
-      let resolved = false;
-
-      const timeout = setTimeout(() => {
-        if (!resolved) {
-          resolved = true;
-          reject(new Error('QR timeout'));
-        }
-      }, 30000);
-
-      const handler = async (update) => {
-        if (update.connection === 'open' && !resolved) {
-          resolved = true;
-          clearTimeout(timeout);
-          resolve({ connected: true, number });
-        }
-        if (update.qr && !resolved) {
-          resolved = true;
-          clearTimeout(timeout);
-          try {
-            const url = await QRCode.toDataURL(update.qr, { width: 280, margin: 2 });
-            session.qr = url;
-            session.status = 'qr_ready';
-            resolve({ qr: url, number });
-          } catch (e) {
-            reject(e);
-          }
-        }
-        if (update.connection === 'close' && !resolved) {
-          resolved = true;
-          clearTimeout(timeout);
-          reject(new Error('Connection closed before QR'));
-        }
+      let settled = false;
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        sock.ev.off('connection.update', handler);
+        if (error) reject(error);
+        else resolve(value);
       };
 
+      const timeout = setTimeout(() => finish(new Error('QR timeout. Please try again.')), 30000);
+      const handler = async (update) => {
+        if (update.connection === 'open') {
+          session.status = 'connected';
+          finish(null, { connected: true, number });
+          return;
+        }
+        if (update.connection === 'close') {
+          finish(new Error('Connection closed before QR was ready.'));
+          return;
+        }
+        if (update.qr) {
+          try {
+            const qr = await QRCode.toDataURL(update.qr, { width: 280, margin: 2 });
+            session.qr = qr;
+            session.status = 'qr_ready';
+            finish(null, { qr, number });
+          } catch (error) {
+            finish(error);
+          }
+        }
+      };
       sock.ev.on('connection.update', handler);
     });
   }
 
   getStatus(number) {
     const session = this.sessions.get(number);
-    const sessionPath = path.join(config.SESSION_DIR, number);
+    const sessionPath = path.join(this.sessionDir, number);
     return {
       paired: fs.existsSync(sessionPath),
       connected: this.connected.has(number),

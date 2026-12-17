@@ -13,9 +13,7 @@ themeBtn.addEventListener('click', () => {
 
 // ============ SERVER SELECTOR ============
 const SRV = [
-  { id: 's1', name: 'RIZO-MD Server 1', url: '/api/pair', online: true },
-  { id: 's2', name: 'RIZO-MD Server 2', url: '/api/pair', online: true },
-  { id: 's3', name: 'RIZO-MD Server 3', url: '/api/pair', online: true },
+  { id: 'main', name: 'RIZO-MD Main Server', url: '/api/pair', online: true },
 ];
 let selectedServer = SRV[0];
 
@@ -75,11 +73,16 @@ numberInput.addEventListener('input', () => {
 // ============ MODE TABS ============
 const tabCode = document.getElementById('tabCode');
 const tabQr = document.getElementById('tabQr');
+let loginMethod = 'code';
 tabCode.addEventListener('click', () => {
+  loginMethod = 'code';
+  goText.textContent = 'Generate Pairing Code';
   tabCode.classList.add('on'); tabQr.classList.remove('on');
   tabCode.setAttribute('aria-selected', 'true'); tabQr.setAttribute('aria-selected', 'false');
 });
 tabQr.addEventListener('click', () => {
+  loginMethod = 'qr';
+  goText.textContent = 'Generate QR Code';
   tabQr.classList.add('on'); tabCode.classList.remove('on');
   tabQr.setAttribute('aria-selected', 'true'); tabCode.setAttribute('aria-selected', 'false');
 });
@@ -201,7 +204,8 @@ async function requestPair() {
   goText.textContent = 'Generating...';
 
   try {
-    const res = await fetch(selectedServer.url, {
+    const endpoint = loginMethod === 'qr' ? '/api/qr' : selectedServer.url;
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ number }),
@@ -210,7 +214,20 @@ async function requestPair() {
 
     if (!res.ok) throw new Error(data.error || 'Pairing failed');
 
-    if (data.code) {
+    if (data.qr) {
+      currentCode = '';
+      resCode.innerHTML = '';
+      const qrImage = document.createElement('img');
+      qrImage.src = data.qr;
+      qrImage.alt = 'WhatsApp QR code';
+      qrImage.style.cssText = 'display:block;max-width:280px;width:100%;height:auto;margin:12px auto;border-radius:12px;background:#fff;padding:10px';
+      resCode.appendChild(qrImage);
+      resCode.style.display = 'block';
+      resIdle.style.display = 'none';
+      timer.classList.remove('show');
+      waiting.classList.add('show');
+      updateSteps();
+    } else if (data.code) {
       currentCode = data.code;
       resCode.textContent = data.code;
       resCode.style.display = 'block';
