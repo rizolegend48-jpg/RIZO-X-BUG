@@ -12,8 +12,6 @@ class SessionManager extends EventEmitter {
     this.sessions = new Map();
     this.connected = new Set();
     this.maxSessions = config.MAX_SESSIONS;
-    this.sessionDir = path.resolve(config.SESSION_DIR);
-    fs.mkdirSync(this.sessionDir, { recursive: true });
     this.cleanupInterval = setInterval(() => this.cleanup(), 5 * 60 * 1000);
   }
 
@@ -29,18 +27,18 @@ class SessionManager extends EventEmitter {
 
   async createSession(number) {
     if (this.connected.has(number)) {
-      throw new Error('This number is already connected.');
-    }
-
-    if (this.sessions.has(number)) {
-      this.destroySession(number);
+      return { alreadyConnected: true, number };
     }
 
     if (this.sessions.size >= this.maxSessions) {
       throw new Error('Server full — thodi der baad try karo');
     }
 
-    const sessionPath = path.join(this.sessionDir, number);
+    if (this.sessions.has(number)) {
+      this.destroySession(number);
+    }
+
+    const sessionPath = path.join(config.SESSION_DIR, number);
     if (!fs.existsSync(sessionPath)) {
       fs.mkdirSync(sessionPath, { recursive: true });
     }
@@ -66,6 +64,8 @@ class SessionManager extends EventEmitter {
       createdAt: Date.now(),
       number,
       handlerAttached: false,
+      qrSeen: false,
+      pairingRequested: false,
     };
 
     this.sessions.set(number, session);
@@ -89,6 +89,7 @@ class SessionManager extends EventEmitter {
       }
 
       if (update.qr) {
+        session.qrSeen = true;
         QRCode.toDataURL(update.qr, { width: 280, margin: 2 })
           .then(url => { session.qr = url; })
           .catch(() => {});
@@ -99,64 +100,111 @@ class SessionManager extends EventEmitter {
   }
 
   async createPairingCode(number) {
+    // WhatsApp expects digits only, including the country calling code.
+    number = String(number || '').replace(/\D/g, '');
+    if (!number || number.length < 10 || number.length > 15) {
+      throw new Error('Invalid phone number. Country code ke saath digits only do.');
+    }
+
     const { session, sock } = await this.createSession(number);
 
-    await new Promise(r => setTimeout(r, 1500));
-
-    try {
-      const code = await sock.requestPairingCode(number);
-      session.code = code;
-      session.status = 'code_ready';
-      return { code, number };
-    } catch (e) {
-      this.destroySession(number);
-      throw e;
+    if (session.state.creds.registered) {
+      throw new Error('This number already has a saved linked session. Reuse that session or unlink it from WhatsApp before pairing again.');
     }
+
+    // Baileys emits a QR update when the socket is ready for pairing.
+    // Requesting the code immediately after socket creation can be too early.
+    const code = await new Promise((resolve, reject) => {
+      let settled = false;
+      const timeout = setTimeout(() => finish(new Error('WhatsApp connection timed out while preparing the pairing code. Try again shortly.')), 30000);
+
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        sock.ev.off('connection.update', onUpdate);
+        if (error) reject(error);
+        else resolve(value);
+      };
+
+      const requestCode = async () => {
+        if (settled || session.pairingRequested) return;
+        session.pairingRequested = true;
+        try {
+          if (session.state.creds.registered) {
+            throw new Error('This WhatsApp session is already registered.');
+          }
+          const value = await sock.requestPairingCode(number);
+          session.code = value;
+          session.status = 'code_ready';
+          finish(null, value);
+        } catch (error) {
+          finish(error);
+        }
+      };
+
+      const onUpdate = (update) => {
+        if (update.qr) requestCode();
+        if (update.connection === 'close' && !settled) {
+          const reason = update.lastDisconnect?.error?.output?.statusCode;
+          finish(new Error(`WhatsApp connection closed before pairing code was ready (code: ${reason || 'unknown'}).`));
+        }
+      };
+
+      sock.ev.on('connection.update', onUpdate);
+      // Handle the rare case where the first QR update arrived just before
+      // this listener was attached.
+      if (session.qrSeen) requestCode();
+    });
+
+    return { code, number };
   }
 
   async createQR(number) {
     const { session, sock } = await this.createSession(number);
 
     return new Promise((resolve, reject) => {
-      let settled = false;
-      const finish = (error, value) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
-        sock.ev.off('connection.update', handler);
-        if (error) reject(error);
-        else resolve(value);
-      };
+      let resolved = false;
 
-      const timeout = setTimeout(() => finish(new Error('QR timeout. Please try again.')), 30000);
+      const timeout = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          reject(new Error('QR timeout'));
+        }
+      }, 30000);
+
       const handler = async (update) => {
-        if (update.connection === 'open') {
-          session.status = 'connected';
-          finish(null, { connected: true, number });
-          return;
+        if (update.connection === 'open' && !resolved) {
+          resolved = true;
+          clearTimeout(timeout);
+          resolve({ connected: true, number });
         }
-        if (update.connection === 'close') {
-          finish(new Error('Connection closed before QR was ready.'));
-          return;
-        }
-        if (update.qr) {
+        if (update.qr && !resolved) {
+          resolved = true;
+          clearTimeout(timeout);
           try {
-            const qr = await QRCode.toDataURL(update.qr, { width: 280, margin: 2 });
-            session.qr = qr;
+            const url = await QRCode.toDataURL(update.qr, { width: 280, margin: 2 });
+            session.qr = url;
             session.status = 'qr_ready';
-            finish(null, { qr, number });
-          } catch (error) {
-            finish(error);
+            resolve({ qr: url, number });
+          } catch (e) {
+            reject(e);
           }
         }
+        if (update.connection === 'close' && !resolved) {
+          resolved = true;
+          clearTimeout(timeout);
+          reject(new Error('Connection closed before QR'));
+        }
       };
+
       sock.ev.on('connection.update', handler);
     });
   }
 
   getStatus(number) {
     const session = this.sessions.get(number);
-    const sessionPath = path.join(this.sessionDir, number);
+    const sessionPath = path.join(config.SESSION_DIR, number);
     return {
       paired: fs.existsSync(sessionPath),
       connected: this.connected.has(number),
