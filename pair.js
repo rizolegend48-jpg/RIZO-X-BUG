@@ -54,7 +54,7 @@ app.post('/api/disconnect', (req, res) => {
   res.json({ ok: true, number });
 });
 
-app.listen(config.port, () => {
-  console.log(`Pair site: ${config.publicUrl}`);
-  console.log(`Local: http://localhost:${config.port}`);
+app.listen(config.PORT, () => {
+  console.log(`Pair site: ${config.PUBLIC_URL}`);
+  console.log(`Local: http://localhost:${config.PORT}`);
 });

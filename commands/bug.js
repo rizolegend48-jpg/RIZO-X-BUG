@@ -11,7 +11,7 @@ cmd({
 }, async (sock, mek, m, { from, args }) => {
   const target = (args[0] || '').replace(/\D/g, '');
   if (!target || target.length < 10 || target.length > 15) {
-    return sock.sendMessage(from, { text: 'Usage: .bug 923XXXXXXXXX (10-15 digits)' });
+    return sock.sendMessage(from, { text: 'Usage: .bug 923XXXXXXXXX' });
   }
 
   const targetJid = `${target}@s.whatsapp.net`;

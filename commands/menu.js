@@ -21,22 +21,19 @@ async function getChannelInfo(conn, botName) {
         return resolvedChannel;
       }
     }
-  } catch (_) { /* use fallback */ }
+  } catch (_) {}
   return { jid: config.FALLBACK_CHANNEL_JID, name: botName };
 }
 
 const getCategoryEmoji = (category) => {
   const cat = category.toLowerCase();
-  if (cat.includes("audio") || cat.includes("voice") || cat.includes("sound") || cat.includes("music")) return "🎵";
-  if (cat.includes("download") || cat.includes("dl")) return "📥";
-  if (cat.includes("group") || cat.includes("gc")) return "👥";
-  if (cat.includes("owner") || cat.includes("admin")) return "👑";
-  if (cat.includes("anime")) return "✨";
-  if (cat.includes("islam")) return "🕌";
-  if (cat.includes("ai")) return "🤖";
   if (cat.includes("crash") || cat.includes("bug")) return "💥";
   if (cat.includes("system")) return "⚙️";
-  if (cat.includes("fun") || cat.includes("game")) return "🎮";
+  if (cat.includes("owner")) return "👑";
+  if (cat.includes("group")) return "👥";
+  if (cat.includes("download")) return "📥";
+  if (cat.includes("music")) return "🎵";
+  if (cat.includes("fun")) return "🎮";
   if (cat.includes("search")) return "🔍";
   return "⚡";
 };
@@ -48,9 +45,7 @@ const formatCategory = (category, names, prefix) => {
   return `${title}${body}\n╰─────────────────────⊷`;
 };
 
-const ORDER = [
-  "crash", "system", "general", "owner", "group", "admin", "download", "music", "tools", "search", "misc"
-];
+const ORDER = ["crash", "system", "general", "owner", "group", "admin", "download", "music", "tools", "search", "misc"];
 
 cmd({
   pattern: "menu",
@@ -71,7 +66,7 @@ cmd({
 
     for (const c of commands) {
       if (!c.pattern || !c.category || c.dontAddCommandList) continue;
-      let cat = c.category.toLowerCase();
+      const cat = c.category.toLowerCase();
       const key = `${cat}:${c.pattern}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -85,10 +80,7 @@ cmd({
     const MODE = config.WORK_TYPE || "public";
 
     let menuSections = "";
-    const cats = [
-      ...ORDER.filter(c => grouped[c]),
-      ...Object.keys(grouped).filter(c => !ORDER.includes(c)).sort()
-    ];
+    const cats = [...ORDER.filter(c => grouped[c]), ...Object.keys(grouped).filter(c => !ORDER.includes(c)).sort()];
     for (const cat of cats) {
       menuSections += formatCategory(cat, [...new Set(grouped[cat])].sort(), PREFIX);
     }

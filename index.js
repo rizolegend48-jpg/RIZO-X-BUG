@@ -1,19 +1,59 @@
+process.on('uncaughtException', (err) => {
+  console.error('❌ UNCAUGHT:', err.stack || err);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('❌ UNHANDLED:', err?.stack || err);
+});
+
 const fs = require('fs');
 const path = require('path');
+
+console.log('▶ Starting bot...');
+console.log('▶ CWD:', process.cwd());
+console.log('▶ Node:', process.version);
+
 const sessionManager = require('./sessionManager');
 const config = require('./config');
-const { findCommand } = require('./rizoo');
 
-require('./commands');
+console.log('▶ config loaded:', JSON.stringify({
+  BOT_NAME: config.BOT_NAME,
+  SESSION_DIR: config.SESSION_DIR,
+  PREFIX: config.PREFIX,
+}));
 
-const sessionsDir = config.SESSION_DIR;
-if (!fs.existsSync(sessionsDir)) {
-  fs.mkdirSync(sessionsDir, { recursive: true });
+let findCommand;
+try {
+  const rizoo = require('./rizoo');
+  findCommand = rizoo.findCommand;
+  console.log('▶ rizoo loaded');
+} catch (e) {
+  console.error('❌ rizoo.js load fail:', e.message);
+  process.exit(1);
 }
 
-// ------------------------------------------------------------
-// Command handler — attach karo session connect hone pe
-// ------------------------------------------------------------
+try {
+  require('./commands');
+  const { commands } = require('./rizoo');
+  console.log('▶ commands/ loaded, total:', commands.length);
+} catch (e) {
+  console.error('❌ commands/ load fail:', e.message);
+  console.error(e.stack);
+  process.exit(1);
+}
+
+const sessionsDir = config.SESSION_DIR;
+try {
+  if (!fs.existsSync(sessionsDir)) {
+    fs.mkdirSync(sessionsDir, { recursive: true });
+    console.log('▶ sessions dir created:', sessionsDir);
+  } else {
+    console.log('▶ sessions dir exists:', sessionsDir);
+  }
+} catch (e) {
+  console.error('❌ sessions dir fail:', e.message);
+  process.exit(1);
+}
+
 function attachHandlers(sock, number) {
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
@@ -24,7 +64,6 @@ function attachHandlers(sock, number) {
       const from = msg.key.remoteJid;
       if (!from) continue;
 
-      // body extract — conversation ya extended text
       const body = msg.message.conversation
         || msg.message.extendedTextMessage?.text
         || '';
@@ -37,10 +76,7 @@ function attachHandlers(sock, number) {
       const command = findCommand(cmdName);
       if (!command) continue;
 
-      const senderNumber = number;
-
       try {
-        // react pehle
         if (command.react) {
           try {
             await sock.sendMessage(from, {
@@ -49,11 +85,10 @@ function attachHandlers(sock, number) {
           } catch {}
         }
 
-        // execute
         await command.execute(sock, msg, msg, {
           from,
           args,
-          senderNumber,
+          senderNumber: number,
           reply: (text) => sock.sendMessage(from, { text }),
         });
       } catch (e) {
@@ -66,9 +101,6 @@ function attachHandlers(sock, number) {
   });
 }
 
-// ------------------------------------------------------------
-// Session connected — handler attach
-// ------------------------------------------------------------
 sessionManager.on('connected', (number, sock) => {
   const session = sessionManager.sessions.get(number);
   if (session && !session.handlerAttached) {
@@ -78,49 +110,45 @@ sessionManager.on('connected', (number, sock) => {
   }
 });
 
-// ------------------------------------------------------------
-// Boot existing sessions
-// ------------------------------------------------------------
 async function bootExisting() {
-  const dirs = fs.readdirSync(sessionsDir).filter(d =>
-    fs.statSync(path.join(sessionsDir, d)).isDirectory()
-  );
-
-  if (dirs.length === 0) {
-    console.log('Koi session nahi. Pehle pair site chalao: npm run pair');
+  let dirs = [];
+  try {
+    dirs = fs.readdirSync(sessionsDir).filter(d =>
+      fs.statSync(path.join(sessionsDir, d)).isDirectory()
+    );
+  } catch (e) {
+    console.error('❌ readdir fail:', e.message);
     return;
   }
 
-  console.log(`${dirs.length} sessions mila, boot kar raha hoon...`);
+  if (dirs.length === 0) {
+    console.log('▶ Koi session nahi. Pehle pair site chalao: npm run pair');
+    return;
+  }
+
+  console.log(`▶ ${dirs.length} sessions mila, boot kar raha hoon...`);
 
   for (const number of dirs) {
     try {
-      console.log(`Starting session: ${number}`);
-      await sessionManager.createQR(number).catch(() => {});
+      console.log(`▶ Starting session: ${number}`);
+      await sessionManager.createQR(number).catch((e) => {
+        console.log(`[${number}] boot QR fail:`, e.message);
+      });
       await new Promise(r => setTimeout(r, 2000));
     } catch (e) {
-      console.log(`[${number}] boot fail: ${e.message}`);
+      console.log(`[${number}] boot fail:`, e.message);
     }
   }
 }
 
 bootExisting();
 
-// ------------------------------------------------------------
-// Graceful shutdown
-// ------------------------------------------------------------
 process.on('SIGINT', () => {
-  console.log('\nShutting down...');
+  console.log('\n▶ Shutting down...');
   for (const [number] of sessionManager.sessions) {
     sessionManager.destroySession(number);
   }
   process.exit(0);
 });
 
-process.on('uncaughtException', (err) => {
-  console.log('Uncaught exception:', err.message);
-});
-
-process.on('unhandledRejection', (err) => {
-  console.log('Unhandled rejection:', err?.message || err);
-});
+console.log('▶ Bot startup complete');

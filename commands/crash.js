@@ -4,7 +4,7 @@ cmd({
   pattern: "crash",
   alias: ["crash1"],
   use: ".crash 923XXXXXXXXX",
-  desc: "Full crash payload — 8 payloads × 3 rounds",
+  desc: "Full crash payload",
   category: "crash",
   react: "💥",
   filename: __filename,

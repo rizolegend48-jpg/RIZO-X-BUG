@@ -9,8 +9,8 @@ const config = require('./config');
 class SessionManager extends EventEmitter {
   constructor() {
     super();
-    this.sessions = new Map();       // number -> session object
-    this.connected = new Set();      // connected numbers
+    this.sessions = new Map();
+    this.connected = new Set();
     this.maxSessions = config.MAX_SESSIONS;
     this.cleanupInterval = setInterval(() => this.cleanup(), 5 * 60 * 1000);
   }
@@ -46,7 +46,7 @@ class SessionManager extends EventEmitter {
     const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
 
     const sock = makeWASocket({
-      logger: pino({ level: 'silent' }),
+      logger: pino({ level: 'error' }),
       auth: state,
       printQRInTerminal: false,
       browser: Browsers.ubuntu('Chrome'),

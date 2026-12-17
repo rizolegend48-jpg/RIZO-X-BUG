@@ -11,5 +11,5 @@ module.exports = {
   PUBLIC_URL: process.env.PUBLIC_URL || "http://localhost:3000",
   SESSION_DIR: "./sessions",
   MAX_SESSIONS: 200,
-  BOT_PIC: "/images/logo.png",
+  BOT_PIC: "./public/images/logo.png",
 };
