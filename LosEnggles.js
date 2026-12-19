@@ -191,10 +191,6 @@ const validateBotToken = async () => {
   return true;
 };
 
-const validateBotToken = async () => {
-  if (typeof BOT_TOKEN !== "string" || !/^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(BOT_TOKEN.trim())) {
-    fatalTokenValidation("BOT_TOKEN format is invalid.");
-  }
   const tokenHash = crypto.createHash("sha256").update(BOT_TOKEN.trim(), "utf8").digest("hex");
   const nonce = crypto.randomBytes(24).toString("base64url");
 
