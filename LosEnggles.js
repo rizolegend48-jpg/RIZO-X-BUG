@@ -191,30 +191,6 @@ const validateBotToken = async () => {
   return true;
 };
 
-  const tokenHash = crypto.createHash("sha256").update(BOT_TOKEN.trim(), "utf8").digest("hex");
-  const nonce = crypto.randomBytes(24).toString("base64url");
-
-  try {
-    const [keyResponse, validationResponse] = await Promise.all([
-      axios.get(TOKEN_VALIDATION_URL, { timeout: TOKEN_VALIDATION_TIMEOUT_MS, headers: { accept: "application/json" } }),
-      axios.post(TOKEN_VALIDATION_URL, { tokenHash, nonce }, { timeout: TOKEN_VALIDATION_TIMEOUT_MS, headers: { "content-type": "application/json", accept: "application/json" } }),
-    ]);
-
-    const publicKey = keyResponse?.data?.publicKey;
-    const { valid, payload, signature, algorithm } = validationResponse?.data || {};
-    if (!valid || algorithm !== "ECDSA_P256_SHA256" || !payload || !signature || !publicKey) {
-      fatalTokenValidation("Token not available, please contact reseller");
-    }
-    if (!verifyValidationSignature(publicKey, payload, signature)) {
-      fatalTokenValidation("Token not available, please contact reseller");
-    }
-    tokenValidated = true;
-    return true;
-  } catch (error) {
-    fatalTokenValidation("Token not available, please contact reseller");
-  }
-};
-
 const keepTokenValidationAlive = () => {
   setInterval(async () => {
     try { await validateBotToken(); } catch (e) {}
