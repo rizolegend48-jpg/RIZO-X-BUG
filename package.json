@@ -1,0 +1,25 @@
+{
+  "name": "RIZO-hacker-new-era",
+  "version": "9.0.0",
+  "description": "@rizohacker33",
+  "main": "LosEnggles.js",
+  "scripts": {
+    "start": "node LosEnggles.js"
+  },
+  "keywords": [],
+  "author": "@rizohacker33",
+  "license": "ISC",
+  "dependencies": {
+    "@whiskeysockets/baileys": "github:senzystur/newbails",
+    "axios": "^1.7.2",
+    "body-parser": "^1.20.3",
+    "chalk": "^4.1.2",
+    "express": "^4.18.2",
+    "form-data": "^4.0.0",
+    "jimp": "^1.6.1",
+    "moment-timezone": "^0.5.45",
+    "pino": "^9.5.0",
+    "readline-sync": "^1.4.10",
+    "telegraf": "^4.16.3"
+  }
+}
