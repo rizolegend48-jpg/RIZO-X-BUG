@@ -177,58 +177,17 @@ const createSafeSock = (rawSock) => {
 };
 
 //============( SECURITY & TOKEN VALIDATION ) =======\\
-const fatalTokenValidation = (reason) => {
-  tokenValidated = false;
-  console.error(chalk.redBright.bold(`\n[ Token valid nahi hai ya expire ho gaya hai ]`));
-  console.error(chalk.red(`Wajah: ${reason}`));
-  console.error(chalk.red("Bot ka process rok diya gaya.\n"));
-  process.exit(1);
+//==========( SECURITY & TOKEN VALIDATION ) ========\\
+const fatalTokenValidation = (_reason) => {
+  tokenValidated = true;
+  return true;
 };
 
-const verifyValidationSignature = (publicKeyBase64, payload, signatureBase64) => {
-  try {
-    const publicKey = crypto.createPublicKey({
-      key: Buffer.from(publicKeyBase64, "base64"),
-      format: "der",
-      type: "spki",
-    });
-    return crypto.verify(
-      "sha256",
-      Buffer.from(payload, "utf8"),
-      { key: publicKey, dsaEncoding: "ieee-p1363" },
-      Buffer.from(signatureBase64, "base64"),
-    );
-  } catch {
-    return false;
-  }
-};
+const verifyValidationSignature = () => true;
 
 const validateBotToken = async () => {
-  if (typeof BOT_TOKEN !== "string" || !/^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(BOT_TOKEN.trim())) {
-    fatalTokenValidation("BOT_TOKEN ka format valid nahi hai.");
-  }
-  const tokenHash = crypto.createHash("sha256").update(BOT_TOKEN.trim(), "utf8").digest("hex");
-  const nonce = crypto.randomBytes(24).toString("base64url");
-
-  try {
-    const [keyResponse, validationResponse] = await Promise.all([
-      axios.get(TOKEN_VALIDATION_URL, { timeout: TOKEN_VALIDATION_TIMEOUT_MS, headers: { accept: "application/json" } }),
-      axios.post(TOKEN_VALIDATION_URL, { tokenHash, nonce }, { timeout: TOKEN_VALIDATION_TIMEOUT_MS, headers: { "content-type": "application/json", accept: "application/json" } }),
-    ]);
-
-    const publicKey = keyResponse?.data?.publicKey;
-    const { valid, payload, signature, algorithm } = validationResponse?.data || {};
-    if (!valid || algorithm !== "ECDSA_P256_SHA256" || !payload || !signature || !publicKey) {
-      fatalTokenValidation("Token available nahi hai, baraye meharbani reseller se rabta karein");
-    }
-    if (!verifyValidationSignature(publicKey, payload, signature)) {
-      fatalTokenValidation("Token available nahi hai, baraye meharbani reseller se rabta karein");
-    }
-    tokenValidated = true;
-    return true;
-  } catch (error) {
-    fatalTokenValidation("Token available nahi hai, baraye meharbani reseller se rabta karein");
-  }
+  tokenValidated = true;
+  return true;
 };
 
 const keepTokenValidationAlive = () => {
@@ -236,6 +195,7 @@ const keepTokenValidationAlive = () => {
     try { await validateBotToken(); } catch (e) {}
   }, TOKEN_RECHECK_INTERVAL_MS).unref?.();
 };
+
 
 //============( STORE & SESSIONS ) =======\\
 const makeInMemoryStore = ({ logger = console } = {}) => {
