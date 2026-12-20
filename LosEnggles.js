@@ -102,9 +102,9 @@ let linkedWhatsAppNumber = "";
 let sock = null;
 let lastPairingMessage = null; 
 // ====================== RANDOM IMAGE ======================
-const randomImages = ["https://ganga--link--ghhzdp9sv8hk.code.run/i/5jez5kdx27.jpg"];
+const randomImages = ["https://files.catbox.moe/5f4vxu.png"];
 
-const thumbnailUrl = 'https://ganga--link--ghhzdp9sv8hk.code.run/i/5jez5kdx27.jpg'; // thumbnail test ke liye apna thumbnail lagao
+const thumbnailUrl = 'https://files.catbox.moe/5f4vxu.png'; // thumbnail test ke liye apna thumbnail lagao
 const getRandomImage = () => randomImages[Math.floor(Math.random() * randomImages.length)];
 
 // Token aur directory configuration
