@@ -88,6 +88,7 @@
     "express": "^4.19.2",
     "socket.io": "^4.7.5",
     "bcryptjs": "^2.4.3",
+    "telegraf": "^4.16.3",
     "translate-google-api": "^1.0.4",
     "user-agents": "^1.1.379",
     "uuid": "^10.0.0",
