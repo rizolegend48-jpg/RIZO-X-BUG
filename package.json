@@ -2,9 +2,9 @@
   "name": "RIZO-hacker-new-era",
   "version": "9.0.0",
   "description": "@rizohacker33",
-  "main": "rizo.js",
+  "main": "LosEnggles.js",
   "scripts": {
-    "start": "node rizo.js"
+    "start": "node LosEnggles.js"
   },
   "keywords": [],
   "author": "@rizohacker33",
